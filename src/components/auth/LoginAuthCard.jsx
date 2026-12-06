@@ -11,9 +11,17 @@ import {
   Mail,
   RotateCcw,
   ShieldCheck,
+  Smartphone,
 } from "lucide-react";
 import Logo from "../../assets/images/Logo.png";
-import { formatTimer, toLatinDigits, toPersianDigits } from "../../lib/phone";
+import {
+  formatIranianPhone,
+  formatTimer,
+  isValidIranianPhone,
+  normalizePhone,
+  toLatinDigits,
+  toPersianDigits,
+} from "../../lib/phone";
 
 const easing = [0.22, 1, 0.36, 1];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -73,28 +81,31 @@ function SubmitButton({ children, icon: Icon, isLoading, loadingLabel }) {
   );
 }
 
-export default function EmailAuthCard({
-  onSendOTP = missingHandler,
-  onVerifyOTP = missingHandler,
+export default function LoginAuthCard({
+  onSendEmailOTP = missingHandler,
+  onVerifyEmailOTP = missingHandler,
+  onSendPhoneOTP = missingHandler,
+  onVerifyPhoneOTP = missingHandler,
   onSuccess,
   otpLength = 6,
   resendSeconds = 60,
   title = "ورود به حساب",
-  subtitle = "برای ادامه، ایمیل خود را وارد کنید.",
 }) {
   const reduceMotion = useReducedMotion();
-  const emailInputId = useId();
-  const emailErrorId = useId();
+  const identifierInputId = useId();
+  const identifierErrorId = useId();
   const otpErrorId = useId();
 
-  const emailRef = useRef(null);
+  const identifierRef = useRef(null);
   const otpRefs = useRef([]);
 
-  const [step, setStep] = useState("email");
+  const [method, setMethod] = useState("email");
+  const [step, setStep] = useState("identity");
   const [direction, setDirection] = useState("forward");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [digits, setDigits] = useState(() => Array(otpLength).fill(""));
-  const [emailError, setEmailError] = useState("");
+  const [identifierError, setIdentifierError] = useState("");
   const [codeError, setCodeError] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -102,10 +113,23 @@ export default function EmailAuthCard({
   const [secondsLeft, setSecondsLeft] = useState(resendSeconds);
   const [resendNonce, setResendNonce] = useState(0);
 
+  const isEmail = method === "email";
+  const identifier = isEmail ? email : phone;
+  const identifierLabel = isEmail ? "ایمیل" : "شماره موبایل";
+  const identifierPlaceholder = isEmail ? "you@example.com" : "09123456789";
+  const identifierHelp = isEmail
+    ? "کد تایید به همین ایمیل ارسال می‌شود."
+    : "کد تایید به همین شماره پیامک می‌شود. نمونه: ۰۹۱۲۳۴۵۶۷۸۹";
+  const IdentityIcon = isEmail ? Mail : Smartphone;
+  const identitySubtitle = isEmail
+    ? "ایمیل خود را وارد کنید تا کد ورود برایتان ارسال شود."
+    : "شماره موبایل خود را وارد کنید تا کد ورود پیامک شود.";
+  const formattedIdentifier = isEmail ? email : formatIranianPhone(phone);
+
   useEffect(() => {
-    if (step === "email") emailRef.current?.focus();
+    if (step === "identity") identifierRef.current?.focus();
     else otpRefs.current[0]?.focus();
-  }, [step]);
+  }, [step, method]);
 
   useEffect(() => {
     if (step !== "otp") return undefined;
@@ -117,35 +141,66 @@ export default function EmailAuthCard({
     return () => clearInterval(id);
   }, [step, resendNonce]);
 
-  const handleEmailChange = (event) => {
-    setEmail(event.target.value);
-    if (emailError) setEmailError("");
+  const switchMethod = (nextMethod) => {
+    if (nextMethod === method || isSending) return;
+
+    setMethod(nextMethod);
+    setIdentifierError("");
+    setCodeError("");
+    setDigits(Array(otpLength).fill(""));
+    setStep("identity");
+    setDirection("forward");
+    setSecondsLeft(resendSeconds);
+  };
+
+  const handleIdentifierChange = (event) => {
+    const value = event.target.value;
+
+    if (isEmail) {
+      setEmail(value);
+    } else {
+      setPhone(value.replace(/[^\d+۰-۹٠-٩]/g, "").slice(0, 14));
+    }
+
+    if (identifierError) setIdentifierError("");
   };
 
   const handleSendOTP = async (event) => {
     event?.preventDefault();
     if (isSending) return;
 
-    const normalized = normalizeEmail(email);
+    const normalized = isEmail ? normalizeEmail(email) : normalizePhone(phone);
 
     if (!normalized) {
-      setEmailError("ایمیل را وارد کنید.");
-      emailRef.current?.focus();
+      setIdentifierError(isEmail ? "ایمیل را وارد کنید." : "شماره موبایل را وارد کنید.");
+      identifierRef.current?.focus();
       return;
     }
 
-    if (!EMAIL_PATTERN.test(normalized)) {
-      setEmailError("ایمیل واردشده معتبر نیست. نمونه صحیح: name@example.com");
-      emailRef.current?.focus();
+    if (isEmail && !EMAIL_PATTERN.test(normalized)) {
+      setIdentifierError("ایمیل واردشده معتبر نیست. نمونه صحیح: name@example.com");
+      identifierRef.current?.focus();
       return;
     }
 
-    setEmailError("");
+    if (!isEmail && !isValidIranianPhone(normalized)) {
+      setIdentifierError("شماره موبایل معتبر نیست. نمونه صحیح: ۰۹۱۲۳۴۵۶۷۸۹");
+      identifierRef.current?.focus();
+      return;
+    }
+
+    setIdentifierError("");
     setIsSending(true);
 
     try {
-      await onSendOTP(normalized);
-      setEmail(normalized);
+      if (isEmail) {
+        await onSendEmailOTP(normalized);
+        setEmail(normalized);
+      } else {
+        await onSendPhoneOTP(normalized);
+        setPhone(normalized);
+      }
+
       setDigits(Array(otpLength).fill(""));
       setCodeError("");
       setDirection("forward");
@@ -153,8 +208,14 @@ export default function EmailAuthCard({
       setSecondsLeft(resendSeconds);
       setResendNonce((value) => value + 1);
     } catch (error) {
-      setEmailError(readErrorMessage(error, "ارسال کد به ایمیل با خطا مواجه شد. دوباره تلاش کنید."));
-      emailRef.current?.focus();
+      setIdentifierError(
+        readErrorMessage(
+          error,
+          isEmail
+            ? "ارسال کد به ایمیل با خطا مواجه شد. دوباره تلاش کنید."
+            : "ارسال کد با خطا مواجه شد. دوباره تلاش کنید."
+        )
+      );
     } finally {
       setIsSending(false);
     }
@@ -167,13 +228,22 @@ export default function EmailAuthCard({
     setCodeError("");
 
     try {
-      await onSendOTP(email);
+      if (isEmail) await onSendEmailOTP(email);
+      else await onSendPhoneOTP(phone);
+
       setSecondsLeft(resendSeconds);
       setResendNonce((value) => value + 1);
       setDigits(Array(otpLength).fill(""));
       otpRefs.current[0]?.focus();
     } catch (error) {
-      setCodeError(readErrorMessage(error, "ارسال مجدد کد ناموفق بود. دوباره تلاش کنید."));
+      setCodeError(
+        readErrorMessage(
+          error,
+          isEmail
+            ? "ارسال مجدد کد به ایمیل ناموفق بود. دوباره تلاش کنید."
+            : "ارسال مجدد کد ناموفق بود. دوباره تلاش کنید."
+        )
+      );
     } finally {
       setIsResending(false);
     }
@@ -196,7 +266,8 @@ export default function EmailAuthCard({
     setIsVerifying(true);
 
     try {
-      await onVerifyOTP({ email, code });
+      if (isEmail) await onVerifyEmailOTP({ email, code });
+      else await onVerifyPhoneOTP({ phone, code });
       onSuccess?.();
     } catch (error) {
       setCodeError(readErrorMessage(error, "کد وارد شده نادرست یا منقضی شده است."));
@@ -249,10 +320,11 @@ export default function EmailAuthCard({
     }
   };
 
-  const handleEditEmail = () => {
+  const handleEditIdentifier = () => {
     setDirection("back");
-    setStep("email");
+    setStep("identity");
     setDigits(Array(otpLength).fill(""));
+    setIdentifierError("");
     setCodeError("");
     setSecondsLeft(resendSeconds);
   };
@@ -281,7 +353,7 @@ export default function EmailAuthCard({
             <motion.div
               className="h-full rounded-full bg-gradient-to-l from-indigo-500 to-violet-500"
               initial={false}
-              animate={{ width: step === "email" ? "50%" : "100%" }}
+              animate={{ width: step === "identity" ? "50%" : "100%" }}
               transition={{ duration: reduceMotion ? 0 : 0.45, ease: easing }}
             />
           </div>
@@ -296,14 +368,14 @@ export default function EmailAuthCard({
               </Link>
 
               <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600">
-                مرحله {toPersianDigits(step === "email" ? 1 : 2)} از ۲
+                مرحله {toPersianDigits(step === "identity" ? 1 : 2)} از ۲
               </span>
             </div>
 
             <AnimatePresence mode="wait" initial={false} custom={direction}>
-              {step === "email" ? (
+              {step === "identity" ? (
                 <motion.div
-                  key="email-step"
+                  key="identity-step"
                   custom={direction}
                   variants={reduceMotion ? undefined : stepVariants}
                   initial={reduceMotion ? false : "enter"}
@@ -314,49 +386,104 @@ export default function EmailAuthCard({
                   <form onSubmit={handleSendOTP} noValidate aria-busy={isSending}>
                     <div className="mt-7">
                       <span className="grid size-11 place-items-center rounded-2xl bg-indigo-50 text-indigo-600">
-                        <Mail size={20} aria-hidden="true" />
+                        <IdentityIcon size={20} aria-hidden="true" />
                       </span>
                       <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">{subtitle}</p>
+                      <p className="mt-2 text-sm leading-6 text-slate-600">{identitySubtitle}</p>
                     </div>
 
-                    <div className="mt-6">
-                      <label htmlFor={emailInputId} className="mb-2 block text-sm font-semibold text-slate-800">
-                        ایمیل
+                    <div
+                      role="group"
+                      aria-label="روش ورود"
+                      className="mt-6 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => switchMethod("email")}
+                        aria-pressed={isEmail}
+                        disabled={isSending}
+                        className={`relative inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                          isEmail ? "text-slate-900" : "text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        {isEmail && (
+                          <motion.span
+                            layoutId="login-method-pill"
+                            className="absolute inset-0 rounded-xl bg-white shadow-sm"
+                            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                          />
+                        )}
+                        <Mail
+                          size={14}
+                          aria-hidden="true"
+                          className={`relative ${isEmail ? "text-indigo-600" : ""}`}
+                        />
+                        <span className="relative">ورود با ایمیل</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => switchMethod("phone")}
+                        aria-pressed={!isEmail}
+                        aria-label="ورود با شماره موبایل"
+                        disabled={isSending}
+                        className={`relative inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                          !isEmail ? "text-slate-900" : "text-slate-500 hover:text-slate-800"
+                        }`}
+                      >
+                        {!isEmail && (
+                          <motion.span
+                            layoutId="login-method-pill"
+                            className="absolute inset-0 rounded-xl bg-white shadow-sm"
+                            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                          />
+                        )}
+                        <Smartphone
+                          size={14}
+                          aria-hidden="true"
+                          className={`relative ${!isEmail ? "text-indigo-600" : ""}`}
+                        />
+                        <span className="relative">ورود با موبایل</span>
+                      </button>
+                    </div>
+
+                    <div className="mt-5">
+                      <label htmlFor={identifierInputId} className="mb-2 block text-sm font-semibold text-slate-800">
+                        {identifierLabel}
                       </label>
                       <div
                         className={`flex items-center gap-3 rounded-2xl border bg-white px-4 py-3 transition focus-within:ring-4 ${
-                          emailError
+                          identifierError
                             ? "border-rose-300 focus-within:border-rose-400 focus-within:ring-rose-500/10"
                             : "border-slate-200 focus-within:border-indigo-400 focus-within:ring-indigo-500/10"
                         }`}
                       >
-                        <Mail size={18} aria-hidden="true" className="shrink-0 text-slate-400" />
+                        <IdentityIcon size={18} aria-hidden="true" className="shrink-0 text-slate-400" />
                         <input
-                          id={emailInputId}
-                          ref={emailRef}
-                          type="email"
-                          inputMode="email"
-                          autoComplete="email"
-                          autoCapitalize="none"
-                          spellCheck={false}
+                          key={method}
+                          id={identifierInputId}
+                          ref={identifierRef}
+                          type={isEmail ? "email" : "tel"}
+                          inputMode={isEmail ? "email" : "tel"}
+                          autoComplete={isEmail ? "email" : "tel"}
+                          autoCapitalize={isEmail ? "none" : undefined}
+                          spellCheck={isEmail ? false : undefined}
                           dir="ltr"
-                          value={email}
-                          onChange={handleEmailChange}
+                          value={identifier}
+                          onChange={handleIdentifierChange}
                           disabled={isSending}
-                          placeholder="you@example.com"
+                          placeholder={identifierPlaceholder}
+                          maxLength={isEmail ? 254 : 14}
                           required
                           aria-required="true"
-                          aria-invalid={emailError ? "true" : undefined}
-                          aria-describedby={emailError ? emailErrorId : undefined}
+                          aria-invalid={identifierError ? "true" : undefined}
+                          aria-describedby={identifierError ? identifierErrorId : undefined}
                           className="min-w-0 flex-1 bg-transparent text-start text-base font-semibold text-slate-900 outline-none placeholder:font-medium placeholder:text-slate-300 disabled:cursor-not-allowed disabled:text-slate-500"
                         />
                       </div>
-                      <FieldError id={emailErrorId}>{emailError}</FieldError>
-                      {!emailError && (
-                        <p className="mt-2 text-xs leading-5 text-slate-500">
-                          کد تایید به همین ایمیل ارسال می‌شود.
-                        </p>
+                      <FieldError id={identifierErrorId}>{identifierError}</FieldError>
+                      {!identifierError && (
+                        <p className="mt-2 text-xs leading-5 text-slate-500">{identifierHelp}</p>
                       )}
                     </div>
 
@@ -389,11 +516,11 @@ export default function EmailAuthCard({
                         </span>
                         <button
                           type="button"
-                          onClick={handleEditEmail}
+                          onClick={handleEditIdentifier}
                           disabled={isVerifying || isResending}
                           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          ویرایش ایمیل
+                          {isEmail ? "ویرایش ایمیل" : "ویرایش شماره موبایل"}
                           <ArrowRight size={14} aria-hidden="true" />
                         </button>
                       </div>
@@ -404,7 +531,7 @@ export default function EmailAuthCard({
                       <p className="mt-2 text-sm leading-6 text-slate-600">
                         کد {toPersianDigits(otpLength)} رقمی ارسال‌شده به{" "}
                         <span dir="ltr" className="inline-block break-all font-semibold text-slate-900">
-                          {email}
+                          {formattedIdentifier}
                         </span>{" "}
                         را وارد کنید.
                       </p>
