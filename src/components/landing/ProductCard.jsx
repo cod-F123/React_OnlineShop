@@ -67,19 +67,34 @@ export default function ProductCard({ product }) {
         </div>
 
         <div className="pointer-coarse:translate-y-0 pointer-coarse:opacity-100 absolute inset-x-3 bottom-3 translate-y-[140%] opacity-0 transition duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 motion-reduce:transition-none">
-          <button
-            type="button"
-            onClick={handleCartToggle}
-            aria-label={inCart ? `حذف ${product.title} از سبد خرید` : `افزودن ${product.title} به سبد خرید`}
-            className={`flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-lg backdrop-blur transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
-              inCart
-                ? "bg-emerald-600 hover:bg-emerald-700 focus-visible:outline-emerald-600"
-                : "bg-slate-900/95 hover:bg-indigo-600 focus-visible:outline-slate-900"
-            }`}
-          >
-            {inCart ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-            {inCart ? "در سبد خرید" : "افزودن سریع"}
-          </button>
+          {
+            product.is_exist ? <>
+            <button
+              type="button"
+              onClick={handleCartToggle}
+              aria-label={inCart ? `حذف ${product.title} از سبد خرید` : `افزودن ${product.title} به سبد خرید`}
+              className={`flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-lg backdrop-blur transition focus-visible:outline-2 focus-visible:outline-offset-2 ${
+                inCart
+                  ? "bg-emerald-600 hover:bg-emerald-700 focus-visible:outline-emerald-600"
+                  : "bg-slate-900/95 hover:bg-indigo-600 focus-visible:outline-slate-900"
+              }`}
+            >
+              {inCart ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+              {inCart ? "در سبد خرید" : "افزودن سریع"}
+            </button>
+            </>: <>
+            <button
+              type="button"
+              aria-label={'ناموجود'}
+              className={`flex w-full items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold text-white shadow-lg backdrop-blur transition focus-visible:outline-2 focus-visible:outline-offset-2 
+                bg-slate-900/95 hover:bg-indigo-600 focus-visible:outline-slate-900
+              `}
+            >
+              موجود نمی باشد
+            </button>
+            </>
+          }
+          
         </div>
       </div>
 

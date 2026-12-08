@@ -233,24 +233,36 @@ function ProductDetail(){
                     )}
 
                     <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                        {checkCart(product.id) ? (
+                        {
+                            isExistent ? <>
+                            {checkCart(product.id) ? (
+                                <button
+                                    type="button"
+                                    onClick={()=>{deleteCartItem(product.id)}}
+                                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-4 text-sm font-bold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500"
+                                >
+                                    حذف از سبد خرید
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    onClick={()=>{addCartItem(product.id, product.title, product.is_offed ? product.offed_price : product.price, product.image)}}
+                                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-6 py-4 text-sm font-bold text-white shadow-[0_20px_40px_-24px_rgba(15,23,42,0.9)] transition hover:bg-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+                                >
+                                    <ShoppingBag size={18} aria-hidden="true" />
+                                    افزودن به سبد خرید
+                                </button>
+                            )}
+                            </> : <>
                             <button
-                                type="button"
-                                onClick={()=>{deleteCartItem(product.id)}}
-                                className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-4 text-sm font-bold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500"
-                            >
-                                حذف از سبد خرید
+                                    type="button"
+                                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-4 text-sm font-bold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500"
+                                >
+                                   موجود نمی باشد
                             </button>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={()=>{addCartItem(product.id, product.title, product.is_offed ? product.offed_price : product.price, product.image)}}
-                                className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-6 py-4 text-sm font-bold text-white shadow-[0_20px_40px_-24px_rgba(15,23,42,0.9)] transition hover:bg-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
-                            >
-                                <ShoppingBag size={18} aria-hidden="true" />
-                                افزودن به سبد خرید
-                            </button>
-                        )}
+                            </>
+                        }
+                        
 
                         <button
                             type="button"
