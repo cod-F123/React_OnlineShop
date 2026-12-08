@@ -49,7 +49,7 @@ function Login() {
 
   const handleSendEmailOTP = async (email) => {
     try {
-      await api.post("/accounts/api/v1/send-verify-code-email/", { email : email });
+      await api.post("/accounts/api/v1/send-verify-code/", { email : email });
       setTypeAlert("success");
       setMessage("کد تایید به ایمیل شما ارسال شد");
     } catch {
@@ -71,7 +71,7 @@ function Login() {
     let data;
 
     try {
-      ({ data } = await api.post("/accounts/api/v1/login-otp-email/", {
+      ({ data } = await api.post("/accounts/api/v1/login-otp/", {
         otp_code: code,
         email : email,
       }));
