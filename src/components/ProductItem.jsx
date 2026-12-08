@@ -26,11 +26,19 @@ function ProductItem({ product }){
         
         <div className="mt-auto flex items-center justify-between gap-3">
           <div className="text-slate-700 font-bold flex flex-col-reverse">{ product.is_offed ?<>{new Intl.NumberFormat("fa-IR").format(product.offed_price)} تومان  <del className='text-sm text-black '>{new Intl.NumberFormat("fa-IR").format(product.price)} تومان</del> </> : <span>{new Intl.NumberFormat("fa-IR").format(product.price)} تومان</span>}</div>
-            {checkCart(product.id) ? <>
-            <button onClick={(e)=>{deleteCartItem(product.id)}} className="inline-flex items-center px-3 py-2 bg-red-600 hover:cursor-pointer text-white rounded-md text-sm hover:bg-red-700 w-full sm:w-auto justify-center">حذف</button>
-            </> : <>
-            <button onClick={(e)=>{addCartItem(product.id, product.title, product.is_offed ? product.offed_price : product.price, product.image)}} className="inline-flex items-center px-3 py-2 bg-indigo-600 hover:cursor-pointer text-white rounded-md text-sm hover:bg-indigo-700 w-full sm:w-auto justify-center">افزودن</button>
-            </>}
+            
+            {
+              product.is_exist ? <>
+              {checkCart(product.id) ? <>
+              <button onClick={(e)=>{deleteCartItem(product.id)}} className="inline-flex items-center px-3 py-2 bg-red-600 hover:cursor-pointer text-white rounded-md text-sm hover:bg-red-700 w-full sm:w-auto justify-center">حذف</button>
+              </> : <>
+              <button onClick={(e)=>{addCartItem(product.id, product.title, product.is_offed ? product.offed_price : product.price, product.image)}} className="inline-flex items-center px-3 py-2 bg-indigo-600 hover:cursor-pointer text-white rounded-md text-sm hover:bg-indigo-700 w-full sm:w-auto justify-center">افزودن</button>
+              </>}
+              </>:<>
+              <button className="inline-flex items-center px-3 py-2 bg-red-600 hover:cursor-pointer text-white rounded-md text-sm hover:bg-red-700 w-full sm:w-auto justify-center">موجود نمی باشد</button>
+              </>
+            }
+            
           
         </div>
       </div>
